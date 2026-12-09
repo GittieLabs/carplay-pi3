@@ -1,0 +1,13 @@
+[package]
+name = "carlink-usb"
+description = "USB transport for Carlinkit dongles: discovery, bulk I/O, heartbeat. Pure Rust via nusb."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+carlink-proto.workspace = true
+nusb.workspace = true
+tracing.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,16 @@
+/target
+**/*.rs.bk
+.DS_Store
+*.swp
+
+# Captures and dumps can hold your phone's screen and audio. Keep them out of git.
+/captures/
+*.pcap
+*.pcapng
+*.h264
+*.raw
+*.wav
+
+# Local config overrides
+config/headunit.toml
+.env

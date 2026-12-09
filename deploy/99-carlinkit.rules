@@ -1,0 +1,4 @@
+# Carlinkit "Auto Box" dongles. 1314:1521 is the CPC200-CCPA (Hudiy calls it productId 5409),
+# 1314:1520 is the CPC200-Autokit and the wired CCPM. Check yours with `lsusb`.
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1314", ATTRS{idProduct}=="1520", GROUP="plugdev", MODE="0660", TAG+="systemd"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1314", ATTRS{idProduct}=="1521", GROUP="plugdev", MODE="0660", TAG+="systemd"

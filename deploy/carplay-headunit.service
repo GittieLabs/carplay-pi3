@@ -1,0 +1,20 @@
+[Unit]
+Description=CarPlay head unit (Carlinkit dongle)
+After=sound.target
+Wants=sound.target
+
+[Service]
+Type=simple
+# deploy.sh replaces @HEADUNIT_USER@ with the user from PI=user@host. Installing by hand? Put your
+# Raspberry Pi Imager user here; Pi OS no longer creates a `pi` user.
+User=@HEADUNIT_USER@
+SupplementaryGroups=plugdev video render audio input
+ExecStart=/usr/local/bin/headunit --config /etc/carplay/headunit.toml
+Restart=always
+RestartSec=2
+Environment=RUST_LOG=info
+# The app owns the screen through KMS, so nothing else may hold DRM master (no desktop, no getty on tty1 drawing).
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

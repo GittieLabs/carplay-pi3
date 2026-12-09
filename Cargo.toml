@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/carlink-proto",
+    "crates/carlink-usb",
+    "crates/carlink-media",
+    "crates/carlink-input",
+    "apps/headunit",
+    "tools/carlink-dump",
+]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+rust-version = "1.85"
+
+[workspace.dependencies]
+carlink-proto = { path = "crates/carlink-proto" }
+carlink-usb = { path = "crates/carlink-usb" }
+carlink-media = { path = "crates/carlink-media" }
+carlink-input = { path = "crates/carlink-input" }
+
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+nusb = "0.2"
+evdev = "0.13"
+gstreamer = "0.25"
+gstreamer-app = "0.25"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+debug = "line-tables-only"

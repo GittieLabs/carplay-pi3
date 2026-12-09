@@ -1,0 +1,18 @@
+[package]
+name = "carlink-dump"
+description = "Bench tool: handshake with the dongle, log every message, dump video to a .h264 file."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+carlink-proto.workspace = true
+carlink-usb.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+carlink-input.workspace = true

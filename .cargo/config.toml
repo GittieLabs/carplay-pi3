@@ -1,0 +1,8 @@
+# Only used when you cross compile from a Linux x86_64 host with a GNU cross toolchain
+# (apt install gcc-aarch64-linux-gnu). The Docker build in scripts/build-pi.sh and the
+# `cross` tool both set their own linker and ignore this.
+[target.aarch64-unknown-linux-gnu]
+linker = "aarch64-linux-gnu-gcc"
+
+[alias]
+pi = "build --release --target aarch64-unknown-linux-gnu -p headunit -p carlink-dump --features headunit/pi"

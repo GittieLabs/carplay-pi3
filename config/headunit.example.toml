@@ -1,0 +1,40 @@
+# Copy to config/headunit.toml (git ignored) and edit. deploy.sh installs it as /etc/carplay/headunit.toml.
+
+[display]
+width = 1024        # ELECROW 7" (touch controller QDtech MPI5001) is 1024x600
+height = 600
+fps = 30            # start at 30 on the Pi 3; try 60 only after M2 is solid
+
+[dongle]
+# 0 means "accept 0x1520 or 0x1521". Set 5409 (0x1521) for the CCPA to be strict.
+product_id = 0
+# Wireless CarPlay (the plan, SPEC.md): sends the Wi-Fi commands so a paired phone connects.
+# false means only a phone cabled to the dongle can connect.
+wireless = true
+
+[audio]
+# "hdmi" sends sound to the screen's side-facing Earphone jack, then to the van's AUX (docs/HARDWARE.md "Audio").
+# "usb" for a USB audio adapter, the fallback if that path hums: set alsa_device to its name from `aplay -L`,
+# e.g. "default:CARD=Device". "off" for no sound.
+output = "hdmi"
+alsa_device = ""
+# Which way the phone sends sound. "usb" (default): to the Pi, mixed here and played on `output`.
+# "bluetooth": straight to the car's stereo over its own Bluetooth. Put the stereo on its
+# Bluetooth source; calls and Siri then use the car's hands-free mic, so no USB mic is needed.
+# Pair the phone with the car first. In our van, music, calls and Siri worked this way (Dec 8, 2026).
+transfer = "usb"
+
+[touch]
+# Leave empty to use the first touch panel found. Or pin it, e.g.
+# "/dev/input/by-id/usb-QDtech_MPI5001_MPI5001-event-if00" (event numbers can change).
+device = ""
+# Flip if the panel is mounted rotated.
+invert_x = false
+invert_y = false
+
+[mic]
+# Siri and calls. Sent to the phone only while the dongle asks for it (docs/PROTOCOL.md).
+enabled = true
+# Empty uses the first capture device found, so a USB mic works when plugged in. Or name one
+# from `arecord -L`, e.g. "plughw:CARD=Device,DEV=0".
+alsa_device = ""

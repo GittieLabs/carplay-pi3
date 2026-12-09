@@ -1,0 +1,14 @@
+[package]
+name = "carlink-input"
+description = "Reads the USB touch panel through evdev and turns it into dongle Touch messages."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+carlink-proto.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+evdev.workspace = true

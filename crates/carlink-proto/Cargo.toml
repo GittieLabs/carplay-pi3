@@ -1,0 +1,10 @@
+[package]
+name = "carlink-proto"
+description = "Pure Rust message codec for Carlinkit 'Auto Box' CarPlay dongles. No I/O."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
