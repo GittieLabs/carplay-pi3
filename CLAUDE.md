@@ -65,6 +65,8 @@ scripts/deploy.sh --no-restart   # copy files without restarting the service
 
 That installs any missing GStreamer packages (plugins base, good, bad, alsa and tools; apt only runs if one is missing), the binaries in /usr/local/bin, the udev rule and the systemd unit. Copy config/headunit.example.toml to config/headunit.toml and edit it for your panel first; deploy.sh sends that file to /etc/carplay/headunit.toml whenever it exists, and git ignores it. Pi OS doesn't create a `pi` user anymore, so `PI=` is required and its user part must be the account you made in Raspberry Pi Imager. deploy.sh writes that user into the unit's `User=` line (the checked-in unit has an `@HEADUNIT_USER@` placeholder) and also adds it to the plugdev group so carlink-dump can open the dongle by hand.
 
+For a car, also run `PI=you@<pi-address> scripts/pi-boot-tune.sh` once, then reboot the Pi. It hides the rainbow, the kernel and systemd text and the tty1 login prompt, sends kernel messages to tty3 so a warning like `Undervoltage detected!` can't flash over CarPlay, and turns off services a head unit doesn't need (the Pi's own Bluetooth, ModemManager, the apt and man-db timers, cloud-init). `--report` shows boot time and the slowest units; `--undo` puts it all back.
+
 Logs on the Pi: `journalctl -u carplay-headunit -f`. More detail with `RUST_LOG=debug` in the unit's Environment line. Every 10 s headunit logs a `stats` line: system CPU, its own CPU (GStreamer included), video fps and KiB/s, and `get_throttled`.
 
 The service owns the dongle and the screen. Stop it (`sudo systemctl stop carplay-headunit`) before running carlink-dump or gst-launch by hand, and start it again after.

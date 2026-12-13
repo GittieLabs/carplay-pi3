@@ -57,6 +57,10 @@ carlink-input does this now: `TouchPanel::open` finds the panel (ABS_X, ABS_Y an
 
 With the display's USB-C plugged into a Pi USB port, the Pi powers the backlight, and on a weak supply it undervolted for the whole touch test (`get_throttled` 0x50005). On the bench we power the display from its own charger. In the car, give it its own 5 V converter, or use the header split above.
 
+### Undervoltage in the van
+
+Dec 12, 2026: during a normal drive the CarPlay picture flashed to the console for a moment with an undervoltage warning, then came back. That was the kernel printing `Undervoltage detected!` (crit level) to tty1, which drew over the video until the next frame. `scripts/pi-boot-tune.sh` moves kernel output to tty3 so it can't happen again on screen, but the warning itself is real: the van's 12 V to 5 V supply sagged. Look for it with `journalctl -k | grep -i volt` and in the `stats` lines (`get_throttled` other than 0x0). Bit 16 (0x10000) set means it happened since boot even if it has cleared.
+
 ## Audio
 
 Plan for M4, decided Dec 7, 2026 (Dec 3 had a USB adapter as the plan). Tried in the van Dec 8, 2026: the AUX jack is there, a test tone and CarPlay music play through the van's speakers, and the music dips under nav prompts as on the bench. Engine-running hum or whine is still to check.
