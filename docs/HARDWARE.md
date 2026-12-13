@@ -61,6 +61,21 @@ With the display's USB-C plugged into a Pi USB port, the Pi powers the backlight
 
 Dec 12, 2026: during a normal drive the CarPlay picture flashed to the console for a moment with an undervoltage warning, then came back. That was the kernel printing `Undervoltage detected!` (crit level) to tty1, which drew over the video until the next frame. `scripts/pi-boot-tune.sh` moves kernel output to tty3 so it can't happen again on screen, but the warning itself is real: the van's 12 V to 5 V supply sagged. Look for it with `journalctl -k | grep -i volt` and in the `stats` lines (`get_throttled` other than 0x0). Bit 16 (0x10000) set means it happened since boot even if it has cleared.
 
+### Boot time
+
+Measured Dec 12, 2026 on the bench (Pi supply, phone already paired, wireless), in seconds after the kernel starts. Firmware adds a few seconds before that.
+
+| Step | Stock Pi OS Lite | After `pi-boot-tune.sh` | Plus `GST_REGISTRY_UPDATE=no` |
+|---|---|---|---|
+| Boot finished (`systemd-analyze`) | 27.6 | 21.5 | 20.1 |
+| headunit started | 18.0 | 13.0 | 13.1 |
+| Video pipeline ready, dongle opened | 29.2 | 24.4 | 18.3 |
+| First CarPlay frame | 42.5 | 36.2 | 25.6 |
+
+Before the change, GStreamer rewrote its plugin cache (`~/.cache/gstreamer-1.0/registry.aarch64.bin`) during startup on every boot, which made up most of the gap between headunit starting and the pipeline being ready. The phone takes 3 to 9 s to connect and about 4 to 5 s more for the first frame; that part is the dongle and the phone.
+
+The same day, the Pi's Wi-Fi was down because both of NetworkManager's netplan files in /etc/netplan were empty (0 bytes, written Dec 8), so it had no saved network. A file cut to zero bytes is what a power cut during a write leaves, which in a car happens at every ignition off. Rejoining with `sudo nmcli --ask dev wifi connect "<SSID>"` fixed it.
+
 ## Audio
 
 Plan for M4, decided Dec 7, 2026 (Dec 3 had a USB adapter as the plan). Tried in the van Dec 8, 2026: the AUX jack is there, a test tone and CarPlay music play through the van's speakers, and the music dips under nav prompts as on the bench. Engine-running hum or whine is still to check.

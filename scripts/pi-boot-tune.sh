@@ -7,7 +7,7 @@
 #   PI=you@<pi-address> scripts/pi-boot-tune.sh --report  # boot time and the slowest units
 #   PI=you@<pi-address> scripts/pi-boot-tune.sh --undo    # put everything back
 #
-# It is safe to run again. The first run keeps cmdline.txt and config.txt as *.carplay-orig.
+# sudo on the Pi may ask for your password once. It is safe to run again. The first run keeps cmdline.txt and config.txt as *.carplay-orig.
 # Kernel messages move to tty3 (Ctrl+Alt+F3 with a keyboard plugged in). SSH is unaffected.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,10 +30,12 @@ esac
 # Wi-Fi stays, for SSH.
 services="bluetooth.service hciuart.service ModemManager.service NetworkManager-wait-online.service"
 services="$services apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer"
+services="$services e2scrub_reap.service"
 services="$services triggerhappy.service triggerhappy.socket"
 
-# shellcheck disable=SC2029  # mode and services are meant to expand here, on the Mac.
-ssh "$PI" "mode=$mode services='$services' bash -s" <<'REMOTE'
+# The remote part is passed as an argument rather than on stdin, so ssh -t leaves the terminal
+# free for sudo to ask for the password (Pi OS Imager users have no passwordless sudo).
+remote=$(cat <<'REMOTE'
 set -euo pipefail
 boot=/boot/firmware
 [ -d "$boot" ] || boot=/boot
@@ -91,7 +93,9 @@ new=$(awk '
     for (i = 1; i <= n; i++) out = out " " want[i]
     print out
   }' "$cmdline")
-case "$new" in *root=*) ;; *) echo "refusing to write a cmdline.txt with no root=: $new" >&2; exit 1 ;; esac
+if ! printf '%s' "$new" | grep -q 'root='; then
+  echo "refusing to write a cmdline.txt with no root=: $new" >&2; exit 1
+fi
 echo "$new" | sudo tee "$cmdline" >/dev/null
 echo "cmdline.txt: $new"
 
@@ -145,3 +149,6 @@ echo
 echo "Done. Reboot to take effect: sudo reboot"
 echo "Then compare boot times with: scripts/pi-boot-tune.sh --report"
 REMOTE
+)
+# shellcheck disable=SC2029  # mode, services and the script are meant to expand here, on the Mac.
+ssh -t "$PI" "mode=$mode services='$services' bash -c $(printf '%q' "$remote")"

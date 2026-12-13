@@ -3,6 +3,7 @@
 # the Pi, then restart the service.
 # Usage: PI=you@carplay.local scripts/deploy.sh [--no-restart]
 # The user part of PI is the account the service runs as (the one you made in Raspberry Pi Imager).
+# sudo on the Pi may ask for that account's password; ssh -t gives it a terminal to ask on.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -28,7 +29,7 @@ if [[ -f config/headunit.toml ]]; then scp config/headunit.toml "$PI":/tmp/headu
 #   base: appsrc, audioconvert, audioresample   good: v4l2h264dec   bad: h264parse, kmssink
 #   alsa: alsasink (audio out)                  tools: gst-launch-1.0 for testing by hand
 # apt only runs when something is missing, so a normal deploy doesn't need the network.
-ssh "$PI" 'set -e
+ssh -t "$PI" 'set -e
   missing=""
   for p in gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
            gstreamer1.0-alsa gstreamer1.0-tools; do
@@ -39,7 +40,7 @@ ssh "$PI" 'set -e
     sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q $missing
   fi'
 
-ssh "$PI" 'set -e
+ssh -t "$PI" 'set -e
   sudo install -m 0755 /tmp/headunit /tmp/carlink-dump /usr/local/bin/
   sudo install -m 0644 /tmp/99-carlinkit.rules /etc/udev/rules.d/
   sudo install -m 0644 /tmp/carplay-headunit.service /etc/systemd/system/
@@ -47,8 +48,12 @@ ssh "$PI" 'set -e
   if [ -f /tmp/headunit.toml ]; then sudo install -m 0644 /tmp/headunit.toml /etc/carplay/headunit.toml; fi
   sudo usermod -aG plugdev "$(id -un)"   # so carlink-dump can open the dongle without sudo
   sudo udevadm control --reload-rules && sudo udevadm trigger
-  sudo systemctl daemon-reload'
+  sudo systemctl daemon-reload
+  # The unit sets GST_REGISTRY_UPDATE=no, so rebuild the plugin cache here, as the service user,
+  # in case this deploy brought new GStreamer packages.
+  rm -f ~/.cache/gstreamer-1.0/registry.*.bin
+  gst-inspect-1.0 >/dev/null 2>&1 || true'
 
 if [[ "${1:-}" != "--no-restart" ]]; then
-  ssh "$PI" 'sudo systemctl enable --now carplay-headunit && sudo systemctl restart carplay-headunit && systemctl --no-pager status carplay-headunit | head -15'
+  ssh -t "$PI" 'sudo systemctl enable --now carplay-headunit && sudo systemctl restart carplay-headunit && systemctl --no-pager status carplay-headunit | head -15'
 fi

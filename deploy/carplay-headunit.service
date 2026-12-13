@@ -13,6 +13,11 @@ ExecStart=/usr/local/bin/headunit --config /etc/carplay/headunit.toml
 Restart=always
 RestartSec=2
 Environment=RUST_LOG=info
+# Without this GStreamer rebuilt its plugin cache on every boot, which took about 11 s on the
+# Pi 3 before the dongle was opened (measured Dec 12, 2026).
+# With no cache it still scans and writes one. deploy.sh deletes and rebuilds the cache, so run
+# it again, or delete ~/.cache/gstreamer-1.0, after upgrading GStreamer packages.
+Environment=GST_REGISTRY_UPDATE=no
 # The app owns the screen through KMS, so nothing else may hold DRM master (no desktop, no getty on tty1 drawing).
 Nice=-5
 
