@@ -32,7 +32,7 @@ Later parts: a 3.5 mm cable and ground loop isolator for M4, a USB mic for M5, a
 
 ## Non goals for v1
 
-Android Auto. Wired CarPlay: the phone plugged into the dongle. `BootConfig::wifi_band = None` and `carlink-dump --no-wifi` leave the Wi-Fi commands out for a bench test, but nothing else supports or tests it. Multi touch and pinch zoom. Our own launcher, menus or UI beyond a "connect your phone" screen. CAN bus, steering wheel buttons, backup camera. Updating the dongle's firmware from Linux. Special support for the Pi 4 or 5 (they should work, but nobody tests them here).
+Android Auto. Wired CarPlay: the phone plugged into the dongle. `BootConfig::wifi_band = None` and `carlink-dump --no-wifi` leave the Wi-Fi commands out for a bench test, but nothing else supports or tests it. Multi touch and pinch zoom. Our own launcher, menus or UI beyond a "connect your phone" screen. CAN bus, steering wheel buttons, backup camera (planned after v1 as M7). Updating the dongle's firmware from Linux. Special support for the Pi 4 or 5 (they should work, but nobody tests them here).
 
 ## Success criteria
 
@@ -67,11 +67,48 @@ The 30 second boot and reconnect and 50% CPU numbers are targets we picked, not 
 
 **M6, car ready.** systemd service, udev hotplug, reconnect loop, read-only root via the raspi-config overlay, ignition sense and clean shutdown, install in the car. Exit criteria: the success criteria table passes. Done so far: headunit reopens the dongle after a drop, and asks for a key frame at Open and every 5 s, so restarting headunit while the phone's session carries over brings the picture back (Dec 7, 2026).
 
+### After v1: the van build
+
+These mostly fit the van, which is planned for a Pi 4 with the 10.1 inch screen. The Triumph keeps the Pi 3. M7 still has to work on the Pi 3, because that's what is in the van today.
+
+**M7, reverse camera.** CarPlay can't show a backup camera, so headunit switches the screen to a camera feed while the van is in reverse, and back to CarPlay when it leaves reverse.
+
+Hardware:
+- **Camera.** An analog CVBS/NTSC backup camera, not a USB (UVC) one. The run from the rear of the van to the dash is about 5 m, which is past what USB 2.0 reaches without an active extension. Analog runs any length over RCA cable, and these cameras are waterproof, wide angle and already mirrored. Many cheap cameras ship as AHD 720p, which a composite capture dongle can't read: buy CVBS, or one with an AHD/CVBS switch. Prefer one whose guide lines can be turned off.
+- **Capture dongle.** A USB composite capture dongle with a UTV007 chip, which the kernel's `usbtv` driver supports at 720x480. Listings rarely name the chip, so confirm on the bench that it shows up as a V4L2 device before installing.
+- **Reverse signal.** The reverse light's 12 V goes through a fused optocoupler module into a Pi GPIO. Check a wiring diagram for a reverse wire behind the dash before running one to the taillight.
+
+Software:
+- **Trigger.** headunit reads the GPIO with the gpio-cdev interface (for example the gpiocdev crate) and debounces it. High means show the camera.
+- **Pipeline.** GStreamer v4l2src into the same kmssink, swapped in for the CarPlay video branch.
+- **Resolution.** Capture at 720x480, the dongle's native size, and let headunit scale it. Raw 720x480 at 30 fps is about 20 MB/s. That should fit on the Pi 3's USB 2.0 link, which the CarPlay dongle shares, but it has to be measured with both running.
+- **CarPlay while the camera shows.** Keep the dongle session and audio running. Stop decoding CarPlay video and drop its frames, so the Pi 3 decodes one stream at a time. On leaving reverse, send command 12 (key frame request, docs/PROTOCOL.md) right away instead of waiting for the 5 s timer.
+- **Failure.** If the camera can't be opened, stay on CarPlay and log the error. Never show a black screen.
+
+Exit criteria:
+- Shifting into reverse shows the camera within about half a second.
+- Shifting out returns to CarPlay within about half a second.
+- Audio never drops.
+- Undervoltage stays at 0x0 (`get_throttled` in the stats line) while the camera and CarPlay run together.
+
+**M8, parking sensors.** Three or four waterproof ultrasonic sensors in the rear bumper (JSN-SR04T or DFRobot A02YYUW, about 25 cm to 4 m). The Pi can't time the echoes reliably, so a microcontroller (a Raspberry Pi Pico or an ESP32) reads them and sends distances over USB serial about 10 times a second. headunit draws a distance bar over the camera picture and mixes a warning beep into the audio through `carlink_media::mix`. Exit criteria:
+- Distances on screen match a tape measure within 5 cm from 30 cm to 2 m.
+- The beep speeds up as the van gets closer, and plays over music.
+- Losing the microcontroller hides the bar instead of showing a stale distance.
+
+**M9, side cameras (stretch).** Cameras under the side mirrors to help with parking, possibly shown with the turn signal through the same optocoupler setup. Three more capture dongles won't fit on the Pi 3's shared USB link. Either use an analog quad-split box that combines several cameras into one capture dongle, or wait for the Pi 4. Scope and exit criteria are to be decided after M7 and M8.
+
 ## Open questions
 
 Audio: whether the ground loop isolator is enough to kill alternator whine in the van. Command 22 (audio transfer on) answered Dec 8, 2026: with `[audio] transfer = "bluetooth"` the phone sends music, calls and Siri through the van's own Bluetooth and hands-free mic, an alternative to the AUX cable and the USB mic (docs/HARDWARE.md "The van's Bluetooth instead"). Still open on that route: whether nav prompts come through, and whether switching back to `usb` takes effect without the phone reconnecting.
 
 Answered by M1: our dongle speaks the plain 0x55aa55aa framing, and it needs the Wi-Fi commands (1000, 25, then 1002) before it connects a phone. docs/PROTOCOL.md "Bench findings" has the rest. Still open: whether first pairing works over Bluetooth alone (on the bench it happened with the phone on a data cable, then CarPlay ran wireless); whether the phone reconnects on its own when the dongle reboots, which it does after every session, and in the car after ignition off and on; and whether the dongle's 5 GHz Wi-Fi (channel 36 on the bench) is clean enough in the car. Whether v4l2h264dec hands kmssink buffers it can show directly on the Pi 3, or needs a conversion step, gets answered in M0. HDMI audio quality in the car decides whether we need the USB DAC.
+
+Reverse camera:
+- Whether kmssink on the Pi 3 takes the capture dongle's YUYV directly or needs videoconvert, and what that costs in CPU.
+- Whether swapping the video branch in a running pipeline is fast enough for half a second, or whether two pipelines sharing the display works better.
+
+Power: whether the undervoltage seen once at engine start in the van (Dec 2026) comes from the cranking dip. The saved journal's `-o short-monotonic` timestamps will show whether every warning falls in the first seconds of a boot.
 
 ## If you end up with a different dongle
 
